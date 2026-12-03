@@ -400,7 +400,8 @@ kbd { font: 600 13px/1 Inter, system-ui, sans-serif; padding: 3px 7px; border-ra
 #help p { margin: 0 0 16px; color: #A8BCB1; }
 #help dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; margin: 0; align-items: center; }
 #help dd { margin: 0; }
-#notesbar { position: fixed; left: 0; right: 0; bottom: 0; max-height: 38vh; overflow: auto; box-sizing: border-box; padding: 18px 28px 22px; background: rgba(14,27,22,.96); border-top: 1px solid #2F4A3C; z-index: 15; display: none; }
+body.notes-on #viewport { bottom: 30vh; }
+#notesbar { position: fixed; left: 0; right: 0; bottom: 0; height: 30vh; overflow: auto; box-sizing: border-box; padding: 18px 28px 22px; background: rgba(14,27,22,.96); border-top: 1px solid #2F4A3C; z-index: 15; display: none; }
 #notesbar.on { display: block; }
 #notesbar .warn { color: #F5B14C; margin: 0 0 8px; font-size: 13px; }
 .notes { margin: 0; padding: 0 0 0 1.1em; }
@@ -423,7 +424,7 @@ kbd { font: 600 13px/1 Inter, system-ui, sans-serif; padding: 3px 7px; border-ra
       <dt><kbd>→</kbd> <kbd>Space</kbd></dt><dd>Next slide or next click</dd>
       <dt><kbd>←</kbd></dt><dd>Back</dd>
       <dt><kbd>P</kbd></dt><dd>Speaker notes window: notes, next slide, timer</dd>
-      <dt><kbd>N</kbd></dt><dd>Notes under the slide, for rehearsing alone</dd>
+      <dt><kbd>N</kbd></dt><dd>Notes under the slide in this window, for rehearsing</dd>
       <dt><kbd>F</kbd></dt><dd>Full screen</dd>
       <dt><kbd>B</kbd></dt><dd>Black screen</dd>
       <dt><kbd>12</kbd> <kbd>Enter</kbd></dt><dd>Jump to slide 12</dd>
@@ -445,7 +446,7 @@ kbd { font: 600 13px/1 Inter, system-ui, sans-serif; padding: 3px 7px; border-ra
 
   // ---------- layout
   function fit() {
-    var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    var s = Math.min(viewport.clientWidth / 1920, viewport.clientHeight / 1080);
     frame.style.transform = "translate(-50%, -50%) scale(" + s + ")";
   }
   window.addEventListener("resize", fit); fit();
@@ -557,28 +558,30 @@ kbd { font: 600 13px/1 Inter, system-ui, sans-serif; padding: 3px 7px; border-ra
   // ---------- presenter window
   var PRESENTER_CSS = [
     "html,body{margin:0;height:100%;background:#0B1612;color:#F3F7F4;font:500 16px/1.4 Inter,-apple-system,system-ui,sans-serif;overflow:hidden}",
-    "#pv{display:grid;grid-template-columns:minmax(300px,40%) 1fr;grid-template-rows:auto 1fr auto;gap:16px;height:100%;box-sizing:border-box;padding:16px 20px}",
+    "#pv{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr) auto;gap:14px 20px;height:100%;box-sizing:border-box;padding:14px 20px}",
+    "#maincol{display:flex;flex-direction:column;gap:12px;min-height:0}",
+    "#tnow{width:min(100%,calc((100vh - 130px) * 0.56 * 16 / 9));flex:none}",
+    "#side{display:flex;flex-direction:column;gap:10px;min-height:0}",
     "#top{grid-column:1/3;display:flex;align-items:center;gap:16px;flex-wrap:wrap}",
     "#count{font:600 20px/1 'Inter Tight',Inter,sans-serif}#sect{color:#A8BCB1}",
     "#clock{margin-left:auto;display:flex;align-items:center;gap:10px}",
     "#elapsed{font:600 28px/1 'Inter Tight',Inter,sans-serif;font-variant-numeric:tabular-nums;min-width:4.2ch;text-align:right}",
     "button{font:600 14px/1 Inter,system-ui,sans-serif;color:#F3F7F4;background:#1B3229;border:1px solid #2F4A3C;border-radius:8px;padding:9px 14px;cursor:pointer}",
     "button:hover{background:#24402F}button:focus-visible{outline:2px solid #3BB385;outline-offset:2px}",
-    "#thumbs{display:flex;flex-direction:column;gap:14px;min-height:0;overflow:auto}",
     ".lab{font-size:13px;color:#A8BCB1;margin:0 0 6px}",
     ".thumb{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:8px;border:1px solid #2F4A3C;background:#0E1B16}",
     ".thumb>.pslide{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}",
     ".thumb>.pslide>section{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden}",
     ".thumb.next{opacity:.85}.end{display:grid;place-items:center;height:100%;color:#A8BCB1}",
-    "#notes{min-height:0;overflow:auto;padding:4px 8px 4px 4px}",
-    "#notes .notes{font-size:var(--nfs,26px);line-height:1.45;margin:0;padding:0 0 0 1.1em}",
+    "#notes{flex:1;min-height:90px;overflow:auto;padding:14px 18px;background:#13241E;border:1px solid #2F4A3C;border-radius:8px}",
+    "#notes .notes{font-size:var(--nfs,22px);line-height:1.45;margin:0;padding:0 0 0 1.1em}",
     "#notes .notes li{margin:0 0 .55em}",
     "#notes .notes li.int{list-style:none;margin-left:-1.1em;color:#F5B14C;font-style:italic;font-size:.82em}",
     ".click{display:inline-block;font-style:normal;font-weight:600;font-size:.7em;padding:2px 9px;margin-right:8px;border-radius:999px;background:#3BB385;color:#0E1B16;vertical-align:.12em}",
-    "#fragnote{color:#3BB385;font-size:14px;margin:0 0 10px;min-height:1em}",
+    "#fragnote{color:#3BB385;font-size:14px;margin:0}#fragnote:empty{display:none}",
     "#bot{grid-column:1/3;display:flex;gap:10px;align-items:center}",
     "#bot .big{font-size:16px;padding:12px 22px}#bot .grow{flex:1}#bot .muted{color:#A8BCB1;font-size:13px}",
-    "@media (max-width:760px){#pv{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto}#top,#bot{grid-column:1}#thumbs{flex-direction:row}#thumbs>div{flex:1}}"
+    "@media (max-width:860px){#pv{grid-template-columns:1fr}#side{display:none}#top,#bot{grid-column:1}}"
   ].join("\n");
 
   function openPresenter() {
@@ -595,17 +598,17 @@ kbd { font: 600 13px/1 Inter, system-ui, sans-serif; padding: 3px 7px; border-ra
       '<div id="pv">' +
       '<div id="top"><span id="count"></span><span id="sect"></span>' +
       '<div id="clock"><span id="elapsed">0:00</span><button id="tpause" type="button">Pause</button><button id="treset" type="button">Reset</button></div></div>' +
-      '<div id="thumbs"><div><p class="lab">On screen now</p><div class="thumb" id="tnow"></div></div>' +
-      '<div><p class="lab">Next</p><div class="thumb next" id="tnext"></div></div></div>' +
-      '<div id="notes"><p id="fragnote"></p><ul class="notes" id="nl"></ul></div>' +
+      '<div id="maincol"><div class="thumb" id="tnow"></div>' +
+      '<div id="notes"><ul class="notes" id="nl"></ul></div></div>' +
+      '<div id="side"><p class="lab">Next slide</p><div class="thumb next" id="tnext"></div><p id="fragnote"></p></div>' +
       '<div id="bot"><button class="big" id="bprev" type="button">← Back</button><button class="big" id="bnext" type="button">Next →</button>' +
       '<span class="grow"></span><button id="aminus" type="button" aria-label="Smaller notes">A−</button><button id="aplus" type="button" aria-label="Bigger notes">A+</button>' +
       '<span class="muted">Keys work in this window too</span></div></div>';
-    var fs = 26;
+    var fs = 22;
     d.getElementById("bprev").onclick = function () { prev(); };
     d.getElementById("bnext").onclick = function () { next(); };
-    d.getElementById("aplus").onclick = function () { fs = Math.min(44, fs + 2); d.getElementById("notes").style.setProperty("--nfs", fs + "px"); };
-    d.getElementById("aminus").onclick = function () { fs = Math.max(16, fs - 2); d.getElementById("notes").style.setProperty("--nfs", fs + "px"); };
+    d.getElementById("aplus").onclick = function () { fs = Math.min(40, fs + 2); d.getElementById("notes").style.setProperty("--nfs", fs + "px"); };
+    d.getElementById("aminus").onclick = function () { fs = Math.max(14, fs - 2); d.getElementById("notes").style.setProperty("--nfs", fs + "px"); };
     d.getElementById("tpause").onclick = function () {
       if (timer.pausedAt) { timer.paused += Date.now() - timer.pausedAt; timer.pausedAt = null; this.textContent = "Pause"; }
       else { timer.pausedAt = Date.now(); this.textContent = "Resume"; }
@@ -644,7 +647,7 @@ kbd { font: 600 13px/1 Inter, system-ui, sans-serif; padding: 3px 7px; border-ra
     d.getElementById("sect").textContent = sect ? sect.textContent : "";
     d.getElementById("nl").innerHTML = notesHTML(cur);
     var left = frags().filter(function (f) { return !f.classList.contains("visible"); }).length;
-    d.getElementById("fragnote").textContent = left ? "Next press reveals " + (left === 1 ? "one more line" : left + " more lines") + " on this slide." : "";
+    d.getElementById("fragnote").textContent = left ? "Next click shows " + (left === 1 ? "one more line" : left + " more lines") + " on this slide first." : "";
     thumb(d.getElementById("tnow"), cur, true);
     var nx = left ? cur : cur + 1;
     thumb(d.getElementById("tnext"), nx, false);
@@ -685,7 +688,7 @@ kbd { font: 600 13px/1 Inter, system-ui, sans-serif; padding: 3px 7px; border-ra
       case "End": go(N - 1); break;
       case "f": case "F": toggleFull(); break;
       case "p": case "P": openPresenter(); break;
-      case "n": case "N": nb.classList.toggle("on"); renderNotesBar(); break;
+      case "n": case "N": nb.classList.toggle("on"); document.body.classList.toggle("notes-on", nb.classList.contains("on")); fit(); renderNotesBar(); break;
       case "b": case "B": case ".": document.getElementById("black").classList.toggle("on"); break;
       case "?": help.classList.toggle("on"); break;
       case "Escape": help.classList.remove("on"); break;
