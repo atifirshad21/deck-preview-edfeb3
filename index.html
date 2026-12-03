@@ -617,6 +617,7 @@ body.notes-on #viewport { bottom: 30vh; }
     d.addEventListener("keydown", onKey);
     pw.addEventListener("resize", fitThumbs);
     if (!timer.start) timer.start = Date.now();
+    pwNow = -1; pwNext = -1;
     updatePresenter();
   }
   function fitThumbs() {
@@ -626,15 +627,28 @@ body.notes-on #viewport { bottom: 30vh; }
       if (s && s.classList.contains("pslide")) s.style.transform = "scale(" + (t.clientWidth / 1920) + ")";
     });
   }
-  function thumb(host, i, mirrorFrags) {
+  var pwNow = -1, pwNext = -1;
+  // The slide on screen now plays live, with the same animations the audience sees.
+  function liveThumb(host, i) {
+    host.innerHTML = "";
+    var el = pw.document.importNode(build(i), true);
+    host.appendChild(el);
+    restartSmil(el);
+  }
+  function syncFrags(host) {
+    var theirs = host.querySelectorAll(".fragment");
+    frags().forEach(function (f, k) {
+      if (!theirs[k]) return;
+      theirs[k].classList.toggle("visible", f.classList.contains("visible"));
+      theirs[k].classList.toggle("current-fragment", f.classList.contains("current-fragment"));
+    });
+  }
+  // The next slide is a still preview of how it ends up.
+  function thumb(host, i) {
     host.innerHTML = "";
     if (i >= N) { host.innerHTML = '<div class="end">End of deck</div>'; return; }
     var el = pw.document.importNode(build(i), true);
     el.classList.add("still");
-    if (mirrorFrags) {
-      var mine = frags(), theirs = el.querySelectorAll(".fragment");
-      mine.forEach(function (f, k) { if (!f.classList.contains("visible") && theirs[k]) theirs[k].style.opacity = "0"; });
-    }
     el.querySelectorAll("iframe").forEach(function (f) { f.removeAttribute("srcdoc"); f.style.background = "#13241E"; f.style.borderRadius = "28px"; });
     host.appendChild(el);
     restartSmil(el, 60);
@@ -648,9 +662,11 @@ body.notes-on #viewport { bottom: 30vh; }
     d.getElementById("nl").innerHTML = notesHTML(cur);
     var left = frags().filter(function (f) { return !f.classList.contains("visible"); }).length;
     d.getElementById("fragnote").textContent = left ? "Next click shows " + (left === 1 ? "one more line" : left + " more lines") + " on this slide first." : "";
-    thumb(d.getElementById("tnow"), cur, true);
+    var tnow = d.getElementById("tnow");
+    if (pwNow !== cur || !tnow.firstElementChild) { pwNow = cur; liveThumb(tnow, cur); }
+    syncFrags(tnow);
     var nx = left ? cur : cur + 1;
-    thumb(d.getElementById("tnext"), nx, false);
+    if (pwNext !== nx) { pwNext = nx; thumb(d.getElementById("tnext"), nx); }
     fitThumbs();
     d.getElementById("bnext").disabled = (cur === N - 1 && !left);
     d.getElementById("bprev").disabled = (cur === 0 && !frags().some(function (f) { return f.classList.contains("visible"); }));
