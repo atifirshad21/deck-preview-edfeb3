@@ -587,8 +587,7 @@ kbd { font: 600 13px/1 Inter, system-ui, sans-serif; padding: 3px 7px; border-ra
     if (!pw) { alert("Your browser blocked the speaker notes window. Allow pop-ups for this file, then press P again."); return; }
     var d = pw.document;
     d.open();
-    d.write('<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Speaker notes</title></head><body></body></html>');
+    d.write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Speaker notes</title></head><body></body></html>');
     d.close();
     var st1 = d.createElement("style"); st1.textContent = document.getElementById("deckstyle").textContent; d.head.appendChild(st1);
     var st2 = d.createElement("style"); st2.textContent = PRESENTER_CSS; d.head.appendChild(st2);
